@@ -1,3 +1,0 @@
-[console_scripts]
-mode-design = scripts.run_pipeline:main
-mode-validate = scripts.validate_antibody:main

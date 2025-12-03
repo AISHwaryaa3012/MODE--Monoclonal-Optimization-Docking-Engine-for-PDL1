@@ -1,1 +1,0 @@
-# PDB MirrorThis directory can contain a local mirror of PDB files.## Purpose:- Faster access to PDB structures- Offline operation capability- Version control of structural data## Setup:```bash# Create symbolic links to PDB filesln -s /path/to/pdb/files/*.pdb .

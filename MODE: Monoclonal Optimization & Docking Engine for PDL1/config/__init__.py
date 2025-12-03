@@ -1,1 +1,0 @@
-"""Configuration module for MODE project"""from .settings import configfrom .paths import paths__all__ = ['config', 'paths']
