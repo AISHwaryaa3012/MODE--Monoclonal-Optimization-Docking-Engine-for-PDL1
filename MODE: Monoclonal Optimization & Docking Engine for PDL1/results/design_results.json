@@ -1,0 +1,29 @@
+[
+  {
+    "label": "5XXY_atezolizumab_fab_designed",
+    "total_score": 2490.8398289686343,
+    "residues": 518,
+    "chains": {
+      "heavy": "A",
+      "light": "H",
+      "antigen": "L"
+    },
+    "timestamp": "2025-12-02T11:42:51.585403",
+    "original_score": 2530.877735559946,
+    "improvement": 40.03790659131164,
+    "type": "design",
+    "cdr_positions": 47
+  },
+  {
+    "label": "novel_pdl1_antibody",
+    "total_score": 2490.8398289686343,
+    "residues": 518,
+    "chains": 3,
+    "timestamp": "2025-12-02T11:42:52.025095",
+    "original_score": 2530.877735559946,
+    "improvement": 40.03790659131164,
+    "type": "novel_design",
+    "template": "5XXY_atezolizumab_fab",
+    "cdr_positions": 47
+  }
+]

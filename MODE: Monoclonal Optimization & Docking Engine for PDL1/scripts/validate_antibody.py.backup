@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""
+Validate designed antibodies
+"""
+
+import sys
+import os
+from pathlib import Path
+
+# -----------------------------------------------------------------
+# SETUP PATHS - CRITICAL FOR IMPORTS
+# -----------------------------------------------------------------
+# Get the absolute path to the project root
+PROJECT_ROOT = Path(__file__).parent.parent.absolute()
+
+# Print debug info
+print(f"🚀 MODE Validation Script")
+print(f"📁 Project root: {PROJECT_ROOT}")
+print(f"📁 Current dir: {Path.cwd()}")
+
+# Add to Python path - try multiple ways
+paths_to_add = [
+    str(PROJECT_ROOT),                    # Project root
+    str(PROJECT_ROOT / "src"),            # src directory
+    str(PROJECT_ROOT / "config"),         # config directory
+]
+
+for path in paths_to_add:
+    if Path(path).exists():
+        sys.path.insert(0, path)
+        print(f"✓ Added to path: {path}")
+
+print(f"📋 Python path: {sys.path[:3]}...")  # Show first 3 entries
+
+# -----------------------------------------------------------------
+# NOW TRY IMPORTS
+# -----------------------------------------------------------------
+try:
+    print("\n🔍 Attempting imports...")
+    
+    # Try importing config first
+    try:
+        from config.settings import config
+        print("✅ config.settings imported")
+    except ImportError as e1:
+        print(f"❌ config.settings import failed: {e1}")
+        
+        # Try direct import
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "config", 
+            PROJECT_ROOT / "config" / "settings.py"
+        )
+        config_module = importlib.util.module_from_spec(spec)
+        sys.modules["config"] = config_module
+        spec.loader.exec_module(config_module)
+        config = config_module.config
+        print("✅ config imported directly")
+    
+    # Try importing validation engine
+    try:
+        from src.core.validation_engine import AntibodyValidator
+        print("✅ AntibodyValidator imported")
+    except ImportError as e2:
+        print(f"❌ src.core import failed: {e2}")
+        
+        # Try direct import
+        spec = importlib.util.spec_from_file_location(
+            "validation_engine",
+            PROJECT_ROOT / "src" / "core" / "validation_engine.py"
+        )
+        ve_module = importlib.util.module_from_spec(spec)
+        sys.modules["validation_engine"] = ve_module
+        spec.loader.exec_module(ve_module)
+        AntibodyValidator = ve_module.AntibodyValidator
+        print("✅ AntibodyValidator imported directly")
+        
+except Exception as e:
+    print(f"❌ Critical import error: {e}")
+    print("\n💡 Troubleshooting steps:")
+    print("1. Check that src/core/validation_engine.py exists")
+    print("2. Check that config/settings.py exists")
+    print("3. Run from project root directory")
+    sys.exit(1)
+
+# -----------------------------------------------------------------
+# MAIN FUNCTION
+# -----------------------------------------------------------------
+def main():
+    """Main validation function"""
+    print("\n" + "="*60)
+    print("MODE ANTIBODY VALIDATION")
+    print("="*60)
+    
+    # Check if we have an argument
+    if len(sys.argv) < 2:
+        print("\n📋 Usage:")
+        print("  python validate_antibody.py <antibody.pdb>")
+        print("\n📂 Available antibodies:")
+        
+        # List available antibodies
+        designs_dir = PROJECT_ROOT / "results" / "designs"
+        if designs_dir.exists():
+            pdb_files = list(designs_dir.glob("*.pdb"))
+            if pdb_files:
+                for pdb in pdb_files:
+                    print(f"  • {pdb.name}")
+            else:
+                print("  No PDB files found. Run design pipeline first.")
+        else:
+            print("  Results directory not found.")
+        
+        print("\n🎯 Examples:")
+        print(f"  python validate_antibody.py results/designs/NOVEL_PDL1_ANTIBODY.pdb")
+        print(f"  python validate_antibody.py results/designs/5XXY_atezolizumab_fab_DESIGNED.pdb")
+        sys.exit(1)
+    
+    # Get antibody path
+    antibody_pdb = sys.argv[1]
+    
+    # Convert to absolute path if relative
+    if not Path(antibody_pdb).is_absolute():
+        antibody_pdb = str(PROJECT_ROOT / antibody_pdb)
+    
+    print(f"\n🔍 Validating: {Path(antibody_pdb).name}")
+    print(f"📁 Path: {antibody_pdb}")
+    
+    # Check if file exists
+    if not Path(antibody_pdb).exists():
+        print(f"❌ Error: File not found!")
+        print(f"   Looking for: {antibody_pdb}")
+        print(f"   Current dir: {Path.cwd()}")
+        sys.exit(1)
+    
+    # Initialize validator
+    try:
+        validator = AntibodyValidator(config)
+        print("✅ Validator initialized")
+    except Exception as e:
+        print(f"❌ Validator initialization failed: {e}")
+        sys.exit(1)
+    
+    # Run validation
+    try:
+        print("\n" + "-"*40)
+        results = validator.validate_antibody(antibody_pdb)
+        
+        if results:
+            print("\n" + "="*40)
+            print("🎉 VALIDATION COMPLETE!")
+            print("="*40)
+            
+            # Show key results
+            score = results.get('composite_score', 0)
+            residue_count = results.get('basic', {}).get('residue_count', 0)
+            is_novel = results.get('basic', {}).get('is_novel', False)
+            
+            print(f"📊 Composite Score: {score:.3f}/1.0")
+            print(f"🧬 Residue Count: {residue_count}")
+            print(f"💫 Novel Design: {is_novel}")
+            
+            # Interpretation
+            if score >= 0.7:
+                print("\n✅ EXCELLENT: Antibody passed validation!")
+            elif score >= 0.5:
+                print("\n⚠️  MODERATE: Antibody needs optimization")
+            else:
+                print("\n❌ POOR: Consider redesign")
+                
+        else:
+            print("❌ Validation returned no results")
+            
+    except Exception as e:
+        print(f"❌ Validation failed: {e}")
+        import traceback
+        traceback.print_exc()
+
+if __name__ == "__main__":
+    main()
